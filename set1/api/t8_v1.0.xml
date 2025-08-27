@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api xmlns="http://ws.apache.org/ns/synapse"
+     name="Task8API"
+     context="/services/training/v1.0/task/10"
+     binds-to="default">
+   <resource methods="POST" binds-to="default" uri-template="/">
+      <inSequence><!-- Read title from incoming JSON -->
+         <property name="title" expression="json-eval($.title)" scope="default"/>
+         <!-- Call external categories API -->
+         <call>
+            <endpoint key="RbtCategoriesEP"/>
+         </call>
+         <!-- Filter response array by title and wrap as { "categories": [...] } -->
+         <script language="js">var wanted = mc.getProperty("title");
+                var arr = mc.getPayloadJSON();    // backend returns an array
+                var out = { categories: [] };
+                if (Array.isArray(arr)) {
+                    for (var i=0;i&lt;arr.length;i++) {
+                        var item = arr[i];
+                        if (item &amp;&amp; item.title === wanted) {
+                            out.categories.push(item);
+                        }
+                    }
+                }
+                mc.setPayloadJSON(out);</script>
+         <property name="messageType" value="application/json" scope="axis2"/>
+         <respond/>
+      </inSequence>
+      <outSequence/>
+      <faultSequence/>
+   </resource>
+</api>
